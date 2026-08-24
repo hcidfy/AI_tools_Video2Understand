@@ -1,13 +1,16 @@
-# Video2Understand — 视频链接 → 知识 JSON 流水线
+# AI_tools_Video2Understand
 
-输入一个 B站 / YouTube 视频链接，自动完成：
+> **目标平台：录咖 (RecCloud)** —— 本项目的语音转文字能力由 [录咖 RecCloud](https://reccloud.cn) 的语音转文字 API 提供，使用前需在录咖平台注册并获取 API key（消耗平台算粒）。
+> 仓库地址：<https://github.com/hcidfy/AI_tools_Video2Understand>
+
+输入一个 **B站 / YouTube** 视频链接，自动完成：**下载视频 → 检测下载完成 → 录咖语音转文字（毫秒级时间戳）→ 按时间戳存储 → 构建 RAG 知识库（JSON）**。
 
 ```
 视频链接
   │
   ▼ ① 下载（snapwc.com）
 Playwright 无头浏览器模拟真实操作：打开下载页 → 粘贴链接 → 提交 →
-等待解析（~30s）→ 自动点击视频下载按钮 → 捕获 B站 CDN 媒体流 →
+等待解析（~30s）→ 自动点击下载按钮 → 捕获 B站 CDN 媒体流 →
 视频文件保存到 C:\Users\HCQ\Downloads（命名：<标题> - Original.mp4）
   │  snapwc 失败时自动回退 yt-dlp
   ▼ ② 文件检测
@@ -28,15 +31,18 @@ knowledge.md — 人/LLM 可读版
 ## 环境要求
 
 - Windows + Node.js ≥ 24（原生运行 TypeScript，无需构建）
-- 首次运行自动安装 Playwright 浏览器（约 170MB）；yt-dlp 已装则作为下载兜底
+- 首次运行自动安装 Playwright 浏览器（约 170MB）；`yt-dlp` 已装则作为下载兜底
+- **录咖 API key**：在 [reccloud.cn](https://reccloud.cn) 注册后，于"开发者服务(API)"中获取
 
-## 使用
+## 快速开始
 
-### 一键启动（推荐）
+### 一键启动（Windows）
 
-双击 `Video2Understand.bat`（位于项目根目录），在弹出的窗口中粘贴视频链接并回车即可：
-- 自动完成：下载 → 检测 → 录咖转写 → 时间戳文本 → RAG 知识库
-- **成功后窗口自动关闭**；失败时窗口暂停显示错误，按任意键关闭
+双击项目根目录的 `Video2Understand.bat`：
+
+1. 弹出窗口后**粘贴视频链接并回车**
+2. 自动完成下载 → 转写 → 知识库构建
+3. **成功自动关闭窗口**；失败时暂停显示错误，按任意键关闭
 
 ### 命令行
 
@@ -59,32 +65,43 @@ node src/cli.ts <链接> --no-speaker         # 关闭说话人/时间戳模式�
 node src/cli.ts <链接> --uploader=tunnel    # 强制指定公网URL回退方式
 ```
 
-> 提示：命令行方式传参时，若链接包含 `&`（如 B 站的 `vd_source` 参数），请务必用双引号包裹整个链接。
+> 命令行传参时，若链接包含 `&`（如 B 站的 `vd_source` 参数），请务必用双引号包裹整个链接。
 
-## 配置（config.json）
+## 配置 API Key（安全）
 
-| 键 | 说明 |
-|---|---|
-| `reccloud.apiKey` | 录咖 API key（可用环境变量 `RECCLOUD_API_KEY` 覆盖） |
-| `reccloud.speakerRecognition` | 说话人识别（返回带时间戳的分段；true 时不带 content_type 参数，否则后端返回纯文本） |
-| `snapwc.pageUrl` | snapwc 下载页 |
-| `snapwc.useFallback` | snapwc 失败时自动用 yt-dlp 兜底 |
-| `paths.downloadDir` | 视频下载目录（默认用户 Downloads） |
-| `paths.storageDir` | 转写/知识输出目录 |
-| `pipeline.pollIntervalMs` / `maxPollMinutes` | 录咖任务轮询参数 |
+**API key 绝不写入仓库**。按以下优先级读取：
+
+1. 环境变量：`RECLOUD_API_KEY`
+2. 本地文件 `.env.local`（已 gitignore，格式：`RECLOUD_API_KEY=你的key`）
+3. `config.json`（仅占位符，不会生效）
+
+```bash
+# 首次使用：复制模板并填入 key
+copy .env.example .env.local
+# 编辑 .env.local，填入你在录咖平台获取的 key
+```
+
+其余配置见 `config.json`（录咖 API 地址、snapwc 下载页、下载/输出目录、轮询参数等）。
 
 ## 输出文件（storage/<slug>/）
 
-- `transcript.srt` — 标准字幕（毫秒时间戳，含说话人）
-- `transcript.txt` — `[mm:ss - mm:ss] (speaker) 文本`
-- `segments.json` — 原始分段（start/end 毫秒 + text + speaker）
-- `reccloud_raw.json` — 录咖接口原始返回（含 use_point 消耗）
-- `meta.json` — 来源、标题、时长、语言等元数据
-- `knowledge.json` — RAG 知识库（chunks 含 id/时间范围/说话人/文本/token 估算）
-- `knowledge.md` — 可读版知识文档
+| 文件 | 说明 |
+|---|---|
+| `transcript.srt` | 标准字幕（毫秒时间戳，含说话人） |
+| `transcript.txt` | `[mm:ss - mm:ss] (speaker) 文本` |
+| `segments.json` | 原始分段（start/end 毫秒 + text + speaker） |
+| `reccloud_raw.json` | 录咖接口原始返回（含 use_point 算粒消耗） |
+| `meta.json` | 来源、标题、时长、语言等元数据 |
+| `knowledge.json` | RAG 知识库（chunks 含 id/时间范围/说话人/文本/token 估算） |
+| `knowledge.md` | 人/LLM 可读版知识文档 |
 
-## 说明
+## 注意事项
 
-- 仅用于下载你有权保存的内容；尊重版权。
-- 视频文件保留在 Downloads，不会被删除；转写消耗录咖 API 算粒（use_point 记录在 raw JSON 中）。
-- 录咖的 B站 CDN 直链方案已验证可用；隧道/uguu 为自动回退路径。
+- **平台**：转写依赖 [录咖 RecCloud](https://reccloud.cn) API，消耗其"算粒"额度（单次任务约 12 算粒/5 分钟视频，记录在 `reccloud_raw.json` 的 `use_point` 字段）。
+- **时效**：B 站 CDN 签名 URL 有效期约 2 小时，流水线内即时使用，无需手动处理。
+- **版权**：请仅下载/转写你有权保存的内容。尊重原作者版权。
+- **输出**：视频保留在 Downloads 目录；转写与知识输出在 `storage/`（已 gitignore，可能含受版权保护的内容）。
+
+## License
+
+[MIT](LICENSE)
