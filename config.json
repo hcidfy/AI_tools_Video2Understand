@@ -1,0 +1,21 @@
+{
+  "reccloud": {
+    "apiKey": "YOUR_RECLOUD_API_KEY",
+    "baseUrl": "https://techsz.aoscdn.com",
+    "speakerRecognition": true
+  },
+  "snapwc": {
+    "pageUrl": "https://snapwc.com/zh/bilibili",
+    "parseTimeoutSec": 90,
+    "useFallback": true
+  },
+  "paths": {
+    "downloadDir": "C:\\Users\\HCQ\\Downloads",
+    "storageDir": "D:\\basic_use\\Video2Understand\\storage"
+  },
+  "pipeline": {
+    "pollIntervalMs": 8000,
+    "maxPollMinutes": 60,
+    "language": ""
+  }
+}
