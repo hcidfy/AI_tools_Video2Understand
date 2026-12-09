@@ -3,7 +3,6 @@
 > 📌 **新版 skill 已独立**：本项目已演进为自包含的 **[video2text skill](./docs/video2text-skill.md)**（v3.1，一条命令跑完一个系列，含整体原理 / 使用方法 / 限制）。下文为 v1 旧版说明，仅供历史参考。
 
 > **目标平台：录咖 (RecCloud)** —— 本项目的语音转文字能力由 [录咖 RecCloud](https://reccloud.cn) 的语音转文字 API 提供，使用前需在录咖平台注册并获取 API key（消耗平台算粒）。
-> 仓库地址：<https://github.com/hcidfy/AI_tools_Video2Understand>
 
 输入一个 **B站 / YouTube** 视频链接，自动完成：**下载视频 → 检测下载完成 → 录咖语音转文字（毫秒级时间戳）→ 按时间戳存储 → 构建 RAG 知识库（JSON）**。
 
